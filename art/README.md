@@ -8,6 +8,7 @@
 | `art/prompts/<id>.txt` | ショットごとの指示 | 管理 |
 | `art/gen/<id>.png` | Codex CLI の生成原本（1672×941 横長 / 1024×1536 縦長） | 管理 |
 | `art/gen/<id>.green.png` | 切り抜き用。背景だけを単色グリーンに塗り替えた版（`scripts/art/edit_bg.sh`） | 管理 |
+| `art/gen/<id>.detail_in.png` / `.detail.png` | 詳細インセットの入力の切り出しと、Codex CLI による高精細な描き直し | 管理 |
 | `art/up/` | 2倍超解像の中間ファイル（`scripts/art/upscale.py`、再生成可、約 70 MB） | 無視 |
 | `art/cutout/` | 背景透過の中間ファイル | 無視（再生成可） |
 | `art/logs/` | Codex CLI の実行ログ | 無視 |
@@ -30,6 +31,18 @@ python scripts/art/upscale.py RealESRGAN_x4plus_anime_6B.pth art/gen/k04_window.
 - 4倍に拡大してから Lanczos で2倍に縮小。線は鋭くなり、モデル特有の過剰なシャープさは抑えられる。
 - 対象：決め絵 k00–k12、基準画像（ref）、切り抜き用のグリーン版。モデルは制作時だけに使い、配信しない。
 
+## 詳細インセット（小さく描かれた人物の寄り）
+```sh
+python scripts/art/build_detail.py --crop k00_title   # 人物のまわり 2:3 を切り出す（art/gen/<id>.detail_in.png）
+scripts/art/gen_detail.sh k00_title                   # Codex CLI が同じ構図のまま高精細に描き直す（art/gen/<id>.detail.png）
+python scripts/art/upscale.py RealESRGAN_x4plus_anime_6B.pth art/gen/k00_title.detail.png art/up/k00_title.detail.png
+python scripts/art/build_detail.py k00_title          # 位置合わせ・色合わせ → public/images/<id>_detail(.m|.s).webp
+```
+- 理由：k00 は人物が小さく（顔の幅が約35px）、0:06–0:08 は 2.8 倍の寄りから始まるため、全体の超解像だけでは目や髪が粗かった。
+- 位置合わせ：OpenCV の ECC（アフィン）。光と背景の低周波は元画像に合わせ、引いたときに境目が出ないようにした。
+- 描画：`PhotoLayer` が矩形（manifest の `rect`）の内側で詳細テクスチャを合成する。
+- 制作時だけ `opencv-python-headless` を使い、配信には含めない。
+
 ## 加工（`scripts/art/build_assets.py`）
 1. WebP 変換（3サイズ）。超解像版（`art/up/`）があればそれを使う。
 2. 奥行き：Depth-Anything-V2-Small → ガウスぼかし → `.depth.webp`（2.5D 視差の頂点変位に使用）。
@@ -45,7 +58,7 @@ python scripts/art/upscale.py RealESRGAN_x4plus_anime_6B.pth art/gen/k04_window.
 ## 素材一覧
 | ID | 用途（ショット） |
 | --- | --- |
-| k00_title | タイトル、s01 |
+| k00_title | タイトル、s01（人物部分は詳細インセット `k00_title_detail`） |
 | k01_corner | 夜の隅、s02a/s02b/s03 |
 | k02_fragment | 記憶の欠片、s04 |
 | k03_starsea | 星の海、s07 |

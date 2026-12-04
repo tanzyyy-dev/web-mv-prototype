@@ -1,3 +1,4 @@
+import { RIPPLE_REFRACT } from './interact';
 import * as THREE from 'three';
 import { NOISE } from './glsl';
 
@@ -75,6 +76,7 @@ void main(){
 }`;
 
 export const finalFrag = /* glsl */ `
+${RIPPLE_REFRACT}
 uniform sampler2D uScene; uniform vec2 uRes; uniform float uTime;
 uniform float uExposure, uContrast, uSat, uVignette, uGrain, uCA, uGlitch, uFade, uWhite, uBlur, uCrack, uLetterbox;
 uniform vec3 uLift, uGain; uniform vec2 uCrackCenter;
@@ -94,6 +96,7 @@ float crackField(vec2 p, out vec2 grad){
 void main(){
   vec2 uv = vUv;
   float aspect = uRes.x / uRes.y;
+  uv += rippleOffset(uv, aspect); // viewer ripples (render/interact.ts); zero without interaction
   // glass crack: radial voronoi shards, slight refraction per shard
   float crackLine = 0.0;
   if (uCrack > 0.0) {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { type Img, decode, isFlipped, drawUpright } from '../engine/loader';
 
-export interface ManifestEntry { type: 'shot' | 'cutout'; src: string; mid: string; small: string; depth?: string; edge?: string; w: number; h: number; aspect: number; v?: string; }
+export interface ManifestEntry { type: 'shot' | 'cutout' | 'detail'; rect?: [number, number, number, number]; of?: string; src: string; mid: string; small: string; depth?: string; edge?: string; w: number; h: number; aspect: number; v?: string; }
 export type Manifest = Record<string, ManifestEntry>;
 
 /** 1x1 stand-in shown only if a texture is drawn before its image has been decoded (e.g. right after a seek). */

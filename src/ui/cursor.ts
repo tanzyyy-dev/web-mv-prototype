@@ -32,6 +32,8 @@ export function initCursor(root: HTMLElement) {
   }, { passive: true });
   window.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
+    // over the picture during the film, the WebGL layer answers instead (render/interact.ts)
+    if (document.body.classList.contains('fx-on') && e.target instanceof Element && e.target.id === 'stage') return;
     ripple(e.clientX, e.clientY); // mouse click and touch tap alike
   }, { passive: true });
   document.addEventListener('mouseleave', () => el.classList.remove('on'));

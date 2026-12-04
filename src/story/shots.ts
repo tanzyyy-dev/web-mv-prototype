@@ -57,7 +57,11 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
   const photo = (key: string, tex: THREE.Texture[], depthScale = 0.25) => {
     const t = A.color(key), d = A.data(`${key}.depth`);
     tex.push(t, d);
-    return new PhotoLayer(t, d, A.aspect(key), { depthScale });
+    const L = new PhotoLayer(t, d, A.aspect(key), { depthScale });
+    // high-detail inset of a small region, if one was made for this image (scripts/art/build_detail.py)
+    const det = A.manifest[`${key}_detail`];
+    if (det?.rect) { const dt = A.color(`${key}_detail`); tex.push(dt); L.setDetail(dt, det.rect); }
+    return L;
   };
   const cutout = (key: string, tex: THREE.Texture[], h = 2) => {
     const t = A.color(key), e = A.data(`${key}.edge`);
@@ -655,6 +659,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
     return (c) => {
       sync(c, bg, g, r, parts);
       parts.u.uStart.value = FADE0; parts.u.uSpan.value = FADE_SPAN; parts.u.uSize.value = 0.022;
+      parts.pull(c);
       const rel = (c.t - FADE0) / FADE_SPAN;
       g.u.uRelease.value = rel; r.u.uRelease.value = rel;
       const k = easeInOut(c.p);
@@ -693,6 +698,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
     return (c) => {
       sync(c, bg, g, parts, stars);
       parts.u.uStart.value = VANISH; parts.u.uSpan.value = VANISH_SPAN; parts.u.uSize.value = 0.03;
+      parts.pull(c);
       g.u.uRelease.value = (c.t - VANISH) / VANISH_SPAN;
       g.u.uBottom.value = 0.12;
       g.u.uRim.value = 0.3;

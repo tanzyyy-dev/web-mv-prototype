@@ -54,6 +54,23 @@
   "aspect": 1.7768,
   "v": "06eb2634cc"
  },
+ "k00_title_detail": {
+  "type": "detail",
+  "of": "k00_title",
+  "src": "k00_title_detail.webp",
+  "mid": "k00_title_detail.m.webp",
+  "small": "k00_title_detail.s.webp",
+  "w": 2048,
+  "h": 3072,
+  "aspect": 0.6667,
+  "rect": [
+   0.39414,
+   0.0,
+   0.21591,
+   0.57492
+  ],
+  "v": "5c4c0995a8"
+ },
  "k01_corner": {
   "type": "shot",
   "src": "k01_corner.webp",

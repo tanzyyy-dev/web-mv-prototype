@@ -8,6 +8,9 @@ import { buildShots, BUILD_KEYS } from './story/shots';
 import { initCursor, suppressBrowserGestures } from './ui/cursor';
 import { MUSIC, env, beat } from './story/music';
 import { LyricsView, type Caption } from './ui/lyrics';
+import { Interaction } from './render/interact';
+import { SessionMemory, reunionLine, whisperLine, endingLine } from './story/memory';
+import { ConsoleStory } from './story/console';
 import manifest from './data/images.json';
 
 const BASE = import.meta.env.BASE_URL;
@@ -18,7 +21,7 @@ const DEBUG = params.has('debug');
 /* ---------- story captions (not lyrics) ---------- */
 const THREE_MIN_LEFT = MUSIC.duration - 180; // the moment the title becomes literally true
 const captions: Caption[] = [
-  { start: 1.5, end: 5.3, cls: 'whisper', html: '……誰か、そこにいますか。' },
+  { start: 1.5, end: 5.3, cls: 'whisper', html: '……誰か、そこにいますか。', id: 'whisper' }, // changes on a revisit (story/memory.ts)
   { start: 6.3, end: 11.6, cls: 'title', html: '君が消えるまで、あと三分。' },
   { start: THREE_MIN_LEFT, end: THREE_MIN_LEFT + 5.6, cls: 'system', html: '<span class="num">03:00</span><span class="lbl">この世界との接続が終了するまで</span>' },
 ];
@@ -33,6 +36,25 @@ const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
 const canvas = $<HTMLCanvasElement>('#stage');
 const audio = new AudioEngine();
+
+/* ---------- what this tab remembers, and the console ---------- */
+const memory = new SessionMemory();
+const story = new ConsoleStory(memory);
+story.greet();
+function showReunion(line: string | null) {
+  const el = $('#title-memory');
+  el.textContent = line ?? '';
+  el.classList.toggle('hidden', !line);
+}
+showReunion(reunionLine(memory.atLoad));
+/** a viewing starts from the beginning (start / replay): count it, and let her almost remember */
+function beginVisit() {
+  const before = memory.startVisit();
+  lyrics?.setCaptionText('whisper', whisperLine(before));
+  story.restart(before);
+  fx?.reset();
+  document.body.classList.add('fx-on');
+}
 
 function fail(msg: string, retry = true) {
   $('#error-msg').textContent = msg;
@@ -54,6 +76,9 @@ try {
 }
 const q = stage.q;
 const adaptive = new AdaptiveResolution(q, 1000 / 58, () => stage.resize());
+// viewer interaction: an addition on top of the film (nothing is drawn without input)
+const fx = new Interaction(q, canvas, () => state === 'playing' || state === 'paused' || state === 'ended');
+stage.setInteraction(fx);
 
 /* ---------- loading ---------- */
 const M = manifest as unknown as Manifest;
@@ -129,6 +154,7 @@ async function start() {
     return;
   }
   state = 'playing';
+  beginVisit();
   $('#title-msg').classList.add('hidden');
   $('#title').classList.add('leaving');
   $('#controls').classList.remove('hidden');
@@ -138,6 +164,9 @@ btn.addEventListener('click', start);
 
 audio.onEnded = () => {
   state = 'ended';
+  memory.finish();
+  $('.end-l1').textContent = endingLine(memory.now);
+  story.ended();
   endedAt = performance.now();
   $('#ending').classList.remove('hidden');
   requestAnimationFrame(() => $('#ending').classList.add('show'));
@@ -150,6 +179,7 @@ $('#replay').addEventListener('click', async () => {
   audio.seek(0);
   await audio.play().catch(() => {});
   state = 'playing';
+  beginVisit();
   poke();
 });
 
@@ -199,6 +229,7 @@ seek.addEventListener('input', () => {
   scrubbing = true;
   const t = (+seek.value / 1000) * MUSIC.duration;
   audio.seek(t);
+  fx.reset(); // lights left behind belong to the moment they were made
   if (state === 'ended') { state = 'paused'; $('#ending').classList.add('hidden'); $('#ending').classList.remove('show'); }
   poke();
 });
@@ -242,8 +273,8 @@ window.addEventListener('keydown', (e) => {
   if (state === 'loading' || state === 'ready') return;
   switch (e.key.toLowerCase()) {
     case ' ': case 'k': e.preventDefault(); togglePlay(); break;
-    case 'arrowright': audio.seek(audio.time() + 5); poke(); break;
-    case 'arrowleft': audio.seek(audio.time() - 5); if (state === 'ended') state = 'paused'; poke(); break;
+    case 'arrowright': audio.seek(audio.time() + 5); fx.reset(); poke(); break;
+    case 'arrowleft': audio.seek(audio.time() - 5); fx.reset(); if (state === 'ended') state = 'paused'; poke(); break;
     case 'm': toggleMute(); break;
     case 'l': toggleLyrics(); break;
     case 'f': toggleFull(); break;
@@ -279,6 +310,8 @@ function sessionExpired(reason: string) {
   ctl.classList.add('hidden'); ctl.classList.remove('fade');
   document.body.classList.remove('idle');
   const msg = $('#title-msg'); msg.textContent = reason; msg.classList.remove('hidden');
+  fx.reset(); document.body.classList.remove('fx-on');
+  showReunion(reunionLine(memory.now));
   $('#title').classList.remove('leaving', 'hidden');
   setPlayIcon();
   tabTitle(0);
@@ -341,7 +374,12 @@ function frame(now: number) {
 
   pointer.x += (pointer.tx - pointer.x) * 0.04;
   pointer.y += (pointer.ty - pointer.y) * 0.04;
+  const live = state === 'playing' && forcedTime === null;
+  fx.update(t, dt / 1000, live, stage.aspect, stage.size.h, motion);
+  story.tick(t, live);
+  if (live) memory.progress(t);
   stage.render(t, {
+    interact: fx.pullTarget,
     t, aspect: stage.aspect, portrait: stage.aspect < 1, env: env(t), envS: env(t, 0.25), beat: beat(t),
     wave: audio.waveform(), motion, pointer: { x: pointer.x, y: pointer.y }, q, pixelRatio: q.dpr, viewH: canvas.clientHeight || innerHeight,
   }, now / 1000);

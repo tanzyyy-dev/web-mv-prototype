@@ -83,6 +83,7 @@ const dissVert = /* glsl */ `
 attribute vec2 aUv; attribute vec4 aRnd;
 uniform sampler2D uMap, uEdge;
 uniform float uTime, uStart, uSpan, uSize, uPixelRatio, uWidth, uHeight, uToCamera, uRise, uSpread, uLife;
+uniform vec3 uPull; uniform float uPullAspect; // viewer pointer (NDC) + strength; 0 = the film as made
 varying vec4 vCol; varying float vA;
 ${NOISE}
 ${RELEASE}
@@ -106,6 +107,14 @@ void main(){
   vCol = vec4(mix(c.rgb * 1.1 + 0.08, vec3(0.55, 0.92, 1.0), clamp(age * 0.8, 0.0, 0.85)), 1.0);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
+  if (uPull.z > 0.0 && vA > 0.0) {
+    // released light drifts toward the viewer's hand and circles it
+    vec2 ndc = gl_Position.xy / gl_Position.w;
+    vec2 d = (uPull.xy - ndc) * vec2(uPullAspect, 1.0);
+    float f = uPull.z * exp(-dot(d, d) * 2.2) * smoothstep(0.0, 1.5, age) * (0.4 + aRnd.y * 0.6);
+    ndc += (d + vec2(-d.y, d.x) * 0.45) / vec2(uPullAspect, 1.0) * f * 0.6;
+    gl_Position.xy = ndc * gl_Position.w;
+  }
   gl_PointSize = vA > 0.0 ? uSize * (0.45 + pow(aRnd.w, 3.0) * 2.4) * uPixelRatio * 300.0 / max(0.2, -mv.z) : 0.0;
 }`;
 const dissFrag = /* glsl */ `
@@ -148,13 +157,17 @@ export class DissolveParticles {
         uMap: { value: map }, uEdge: { value: edge }, uTime: { value: 0 }, uStart: { value: 1e6 }, uSpan: { value: 4 },
         uSize: { value: 0.012 }, uPixelRatio: { value: 1 }, uWidth: { value: width }, uHeight: { value: height },
         uToCamera: { value: 0.6 }, uRise: { value: 0.35 }, uSpread: { value: 0.5 }, uLife: { value: 9 }, uOpacity: { value: 1 },
-        uFace: { value: new THREE.Vector2(0.5, 0.85) },
+        uFace: { value: new THREE.Vector2(0.5, 0.85) }, uPull: { value: new THREE.Vector3() }, uPullAspect: { value: 1 },
       },
     });
     this.points = new THREE.Points(geo, this.mat);
     this.points.frustumCulled = false;
   }
   get u() { return this.mat.uniforms; }
+  /** viewer interaction (see render/interact.ts) */
+  pull(c: { aspect: number; interact: { x: number; y: number; pull: number } }) {
+    this.u.uPull.value.set(c.interact.x, c.interact.y, c.interact.pull); this.u.uPullAspect.value = c.aspect;
+  }
 }
 
 /* ------------------------------------------------------------------------------------------ */

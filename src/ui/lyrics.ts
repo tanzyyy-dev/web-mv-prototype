@@ -38,7 +38,7 @@ function styleFor(i: number, l: Lyric): Style {
   return { cls: `h whisper${i % 2 ? ' alt' : ''}` };
 }
 
-export interface Caption { start: number; end: number; html: string; cls: string; }
+export interface Caption { start: number; end: number; html: string; cls: string; id?: string; }
 
 export class LyricsView {
   private tl: gsap.core.Timeline;
@@ -117,12 +117,19 @@ export class LyricsView {
     const el = document.createElement('div');
     el.className = `cap ${c.cls}`;
     el.innerHTML = c.html;
+    if (c.id) el.dataset.cap = c.id;
     el.style.visibility = 'hidden';
     this.capRoot.appendChild(el);
     this.tl.set(el, { visibility: 'visible' }, c.start);
     this.tl.fromTo(el, { opacity: 0, filter: 'blur(8px)' }, { opacity: 1, filter: 'blur(0px)', duration: Math.min(1.6, (c.end - c.start) * 0.3), ease: 'sine.out' }, c.start);
     this.tl.to(el, { opacity: 0, filter: 'blur(6px)', duration: Math.min(1.4, (c.end - c.start) * 0.3), ease: 'sine.in' }, c.end - Math.min(1.4, (c.end - c.start) * 0.3));
     this.tl.set(el, { visibility: 'hidden' }, c.end + 0.01);
+  }
+
+  /** Replace a caption's text (plain text; timing and styling stay as built). */
+  setCaptionText(id: string, text: string) {
+    const el = this.capRoot.querySelector<HTMLElement>(`[data-cap="${id}"]`);
+    if (el && el.textContent !== text) el.textContent = text;
   }
 
   /** Drive the typography from master time. */

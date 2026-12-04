@@ -4,6 +4,7 @@ import { FullscreenPass, mixFrag, finalFrag, defaultGrade, mixGrade, TRANS, type
 import type { Shot, FrameCtx } from '../story/types';
 import type { Quality } from '../engine/quality';
 import type { Assets } from '../story/assets';
+import { MAX_RIPPLES, type Interaction } from './interact';
 
 /**
  * Renders the shot list as a function of master time:
@@ -39,6 +40,7 @@ export class Stage {
       uCA: { value: 0 }, uGlitch: { value: 0 }, uFade: { value: 0 }, uWhite: { value: 0 }, uBlur: { value: 0 }, uCrack: { value: 0 },
       uLetterbox: { value: 0 }, uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
       uCrackCenter: { value: new THREE.Vector2(0.5, 0.5) },
+      uRip: { value: Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4()) }, uRipRefract: { value: 0 },
     });
     this.resize();
   }
@@ -46,6 +48,9 @@ export class Stage {
   get gl() { return this.renderer.getContext() as WebGL2RenderingContext; }
 
   private assets: Assets | null = null;
+  /** viewer interaction layer, drawn over the film (nothing is drawn without input) */
+  private fx: Interaction | null = null;
+  setInteraction(fx: Interaction) { this.fx = fx; this.fin.mat.uniforms.uRip = fx.ripUniform; }
   setShots(shots: Shot[], assets: Assets) { this.shots = shots.sort((a, b) => a.start - b.start); this.assets = assets; }
   get allShots() { return this.shots; }
   setCrackCenter(x: number, y: number) { this.fin.mat.uniforms.uCrackCenter.value.set(x, y); }
@@ -143,10 +148,11 @@ export class Stage {
     mu.uType.value = TRANS[cur.trans.type];
     mu.uTime.value = t;
     this.mix.render(this.renderer, this.rtMix);
+    this.fx?.render(this.renderer, this.rtMix);
 
     if (grade.bloom > 0.001) {
       // shot values are artistic 0..~1.6; map to a restrained physical range
-      this.bloom.strength = grade.bloom * 0.42;
+      this.bloom.strength = (grade.bloom + (this.fx?.bloomBoost ?? 0)) * 0.42;
       this.bloom.radius = 0.25 + grade.bloomRadius * 0.5;
       // illustration whites (hair gloss) sit at ~0.85-1.0 linear: keep them below the threshold so only
       // emissive light (orbs, particles, rain) blooms; blooming hair read as blown-out and smeared
@@ -161,6 +167,7 @@ export class Stage {
     f.uGlitch.value = grade.glitch * base.motion; f.uFade.value = grade.fade; f.uWhite.value = grade.white * (base.motion < 1 ? 0.5 : 1);
     f.uBlur.value = grade.blur; f.uCrack.value = grade.crack; f.uLetterbox.value = grade.letterbox;
     f.uLift.value.set(...grade.lift); f.uGain.value.set(...grade.gain);
+    f.uRipRefract.value = this.fx?.refract ?? 0;
     this.fin.render(this.renderer, null);
     this.lastGrade = grade;
     // how much white is on screen (flash transitions + grade) — UI uses it to hide dark lyric bands

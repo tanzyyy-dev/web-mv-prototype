@@ -80,7 +80,8 @@ manifest = json.loads(MAN.read_text()) if MAN.exists() else {}
 report_p = ROOT / "analysis/alpha_report.json"
 report = json.loads(report_p.read_text()) if report_p.exists() else {}
 
-shots = sorted(p.stem for p in GEN.glob("k*.png")) + ["ref"]
+# variants such as <id>.green.png / <id>.detail.png are inputs of other steps, not shots
+shots = sorted(p.stem for p in GEN.glob("k*.png") if "." not in p.stem) + ["ref"]
 for sid in shots:
     if only and sid not in only: continue
     orig = ROOT / "art/ref/heroine_ref.png" if sid == "ref" else GEN / f"{sid}.png"
@@ -93,7 +94,7 @@ for sid in shots:
                      "w": L[0], "h": L[1], "aspect": round(img.width / img.height, 4)}
     print("shot", sid, L, flush=True)
 
-for sid in sorted(p.stem for p in GEN.glob("c*.png")) + ["c00_ref"]:
+for sid in sorted(p.stem for p in GEN.glob("c*.png") if "." not in p.stem) + ["c00_ref"]:
     if only and sid not in only: continue
     green = UP / f"{sid}.green.png"
     if green.exists():

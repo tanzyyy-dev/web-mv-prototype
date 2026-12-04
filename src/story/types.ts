@@ -19,6 +19,8 @@ export interface FrameCtx {
   q: Quality;
   pixelRatio: number;
   viewH: number;      // CSS pixel height of the viewport (point sprites scale with it)
+  /** viewer pointer (NDC) and how strongly it is gathering light now; pull 0 without interaction */
+  interact: { x: number; y: number; pull: number };
 }
 
 export interface Shot {

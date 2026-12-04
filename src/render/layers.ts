@@ -31,18 +31,24 @@ ${NOISE}
 // explicit LOD everywhere: implicit derivatives inside the divergent DoF branch caused seams
 // texel size from the bound texture itself (images are swapped in lazily, sizes differ per tier)
 #define uTexel (1.0 / vec2(textureSize(uMap, 0)))
-float baseLod(vec2 uv){ vec2 dx = dFdx(uv) / uTexel, dy = dFdy(uv) / uTexel; return max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); }
-vec3 dofSample(vec2 uv, float r, float lod0){
-  if (r < 0.35) return textureLod(uMap, uv, lod0).rgb;
+float lodFor(vec2 uv, vec2 texel){ vec2 dx = dFdx(uv) / texel, dy = dFdy(uv) / texel; return max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); }
+float baseLod(vec2 uv){ return lodFor(uv, uTexel); }
+// r: blur radius in texels of this texture; step: uv per texel
+vec3 dofSampleT(sampler2D m, vec2 uv, float r, float lod0, vec2 step){
+  if (r < 0.35) return textureLod(m, uv, lod0).rgb;
   vec3 acc = vec3(0.0);
   float lod = lod0 + max(0.0, log2(max(r, 1.0)) - 1.0);
   for (int i = 0; i < 16; i++) {
     float a = float(i) * 2.39996323;
     float rr = sqrt(float(i) + 0.5) * 0.25 * r;
-    acc += textureLod(uMap, uv + vec2(cos(a), sin(a)) * rr * uTexel, lod).rgb;
+    acc += textureLod(m, uv + vec2(cos(a), sin(a)) * rr * step, lod).rgb;
   }
   return acc / 16.0;
 }
+vec3 dofSample(vec2 uv, float r, float lod0){ return dofSampleT(uMap, uv, r, lod0, uTexel); }
+// detail inset: a high-detail redraw of a small region (e.g. a tiny figure the camera starts close on),
+// sampled with the same uv / blur and feathered into the base image (scripts/art/build_detail.py)
+uniform sampler2D uDetail; uniform vec4 uDetailRect;
 void main(){
   vec2 uv = vUv;
   if (uGlitch > 0.0) {
@@ -56,6 +62,20 @@ void main(){
   float dep = textureLod(uDepth, vUv, 1.0).r;
   float coc = clamp(abs(dep - uFocus) * uAperture, 0.0, 14.0) + uBlur;
   vec3 c = dofSample(uv, coc, lod0);
+  if (uDetailRect.z > 0.0) {
+    vec2 dTex = vec2(textureSize(uDetail, 0));
+    vec2 duv = (uv - uDetailRect.xy) / uDetailRect.zw;
+    vec2 dTexel = 1.0 / dTex;
+    float dl = lodFor((vUv - uDetailRect.xy) / uDetailRect.zw, dTexel);
+    if (dTex.x > 1.0 && all(greaterThan(duv, vec2(0.0))) && all(lessThan(duv, vec2(1.0)))) {
+      // feather inside the rect (not at an edge that is also the image border)
+      vec2 f = vec2(0.12, 0.08);
+      float mk = smoothstep(0.0, f.x, duv.x) * smoothstep(0.0, f.x, 1.0 - duv.x) * smoothstep(0.0, f.y, 1.0 - duv.y)
+               * (uDetailRect.y <= 0.0 ? 1.0 : smoothstep(0.0, f.y, duv.y));
+      float rd = coc * (uTexel.x / uDetailRect.z) / dTexel.x;
+      c = mix(c, dofSampleT(uDetail, duv, rd, dl, dTexel), mk);
+    }
+  }
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSat);
   c *= uTint * uExposure;
@@ -89,11 +109,16 @@ export class PhotoLayer {
         uOpacity: { value: 1 }, uFocus: { value: 0.5 }, uAperture: { value: 0 }, uBlur: { value: 0 },
         uSat: { value: 1 }, uExposure: { value: 1 }, uDissolve: { value: 0 }, uTime: { value: 0 },
         uGlitch: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uWarm: { value: 0 },
+        uDetail: { value: null }, uDetailRect: { value: new THREE.Vector4(0, 0, 0, 0) },
       },
     });
     this.mesh = new THREE.Mesh(geo, this.mat);
   }
   get u() { return this.mat.uniforms; }
+  /** attach a detail inset (uv rect on this image: x, y, w, h with y from the bottom) */
+  setDetail(tex: THREE.Texture, rect: [number, number, number, number]) {
+    this.u.uDetail.value = tex; this.u.uDetailRect.value.set(...rect);
+  }
 }
 
 /* ------------------------------------------------------------------------------------------ */

@@ -34,7 +34,14 @@ body.idle #cursor { opacity: 0 !important; }
 @keyframes ripple { 0% { transform: scale(1); opacity: .95; } 100% { transform: scale(9); opacity: 0; } }
 .title-msg { font-family: var(--sans); font-size: 12px; letter-spacing: .18em; color: rgba(200, 240, 255, 0.85); margin: 1.6em 0 0; }
 .title-msg.hidden { display: none; }
+/* she almost remembers this tab's earlier visits (story/memory.ts) */
+.title-memory { font-size: clamp(12px, 1.2vw, 14px); letter-spacing: .22em; line-height: 1.9; text-wrap: balance; word-break: auto-phrase; color: rgba(196, 236, 255, 0.78); margin: -2.2vh 0 4vh;
+  text-shadow: 0 0 10px rgba(110, 210, 255, 0.45); opacity: 0; animation: rise 2.2s 2.0s ease forwards, recall 6s 4.2s ease-in-out infinite; }
+.title-memory.hidden { display: none; }
+@keyframes recall { 0%, 100% { opacity: 1; } 46% { opacity: .82; } 50% { opacity: .45; } 54% { opacity: .9; } }
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
+/* drags on the picture draw light (render/interact.ts) instead of panning / zooming the page */
+#stage { touch-action: none; }
 .hidden { display: none !important; }
 button { font: inherit; color: inherit; }
 .sp { display: none; }
@@ -162,6 +169,7 @@ dialog#credits dd { margin: 0; }
   .cap.title { left: 14vw; top: 42%; }
   .title-inner { margin-top: 9vh; }
   .title-sub { letter-spacing: 0.12em; font-size: 11px; }
+  .title-memory { letter-spacing: 0.1em; font-size: 11.5px; padding: 0 1.2em; }
   .ly.v { font-size: clamp(17px, 4.4vw + 4px, 30px); }
   .ly.v.r1 { right: 9vw; top: 12vh; } .ly.v.r2 { right: calc(9vw + 1.9em); top: 18vh; }
   .ly.v.l1 { left: 9vw; top: 14vh; } .ly.v.l2 { left: calc(9vw + 1.9em); top: 20vh; }
@@ -179,5 +187,6 @@ dialog#credits dd { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   #cursor .wave { animation: none; opacity: 0; }
   .ripple { animation-duration: .5s; }
+  .title-memory { animation: rise 1.2s 1s ease forwards; }
   .title-bg { transition: opacity 1s; transform: none !important; }
 }
