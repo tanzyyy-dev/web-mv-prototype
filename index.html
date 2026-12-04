@@ -24,6 +24,7 @@
         <span class="btn-label">読み込み中</span>
         <span class="btn-progress" aria-hidden="true"><i></i></span>
       </button>
+      <p id="title-msg" class="title-msg hidden" role="status"></p>
       <p class="title-note">音声が流れます ／ 約4分28秒 ／ ヘッドフォン推奨</p>
     </div>
   </section>
@@ -73,5 +74,7 @@
 
   <noscript><p class="noscript">この作品の鑑賞には JavaScript を有効にしてください。</p></noscript>
   <script type="module" src="/src/main.ts"></script>
+  <!-- ripple cursor (mouse only; drawn by src/ui/cursor.ts) -->
+  <div id="cursor" aria-hidden="true"><i class="core"></i><i class="ring"></i><i class="wave"></i></div>
 </body>
 </html>

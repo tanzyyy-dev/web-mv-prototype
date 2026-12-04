@@ -12,7 +12,28 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--deep); color: var(--ink); overflow: hidden; overscroll-behavior: none; }
 body { font-family: var(--serif); -webkit-font-smoothing: antialiased; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* no long-press callouts / magnifier / image drag: the page is the artwork, not a document */
+html, body, canvas, img { -webkit-touch-callout: none; -webkit-user-drag: none; }
 body.idle { cursor: none; }
+
+/* ---- ripple cursor: a drop of light on water. Native cursor hidden only once the custom one is live. */
+html.cc, html.cc * { cursor: none !important; }
+html.cc dialog[open], html.cc dialog[open] * { cursor: auto !important; } /* top layer: the drawn cursor can't go above it */
+#cursor { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; opacity: 0; transition: opacity .35s; will-change: transform; }
+html.cc #cursor.on { opacity: 1; }
+body.idle #cursor { opacity: 0 !important; }
+#cursor i { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+#cursor .core { width: 5px; height: 5px; background: #effcff; box-shadow: 0 0 6px 1px rgba(150, 230, 255, 0.9), 0 0 14px rgba(120, 220, 255, 0.5); }
+#cursor .ring { width: 22px; height: 22px; border: 1px solid rgba(170, 235, 255, 0.55); transition: width .25s, height .25s, border-color .25s; }
+#cursor .wave { width: 22px; height: 22px; border: 1px solid rgba(170, 235, 255, 0.5); animation: cwave 2.6s cubic-bezier(.2, .6, .3, 1) infinite; }
+#cursor.hot .ring { width: 34px; height: 34px; border-color: rgba(200, 245, 255, 0.9); }
+@keyframes cwave { from { width: 10px; height: 10px; opacity: .8; } to { width: 56px; height: 56px; opacity: 0; } }
+.ripple { position: fixed; z-index: 99; pointer-events: none; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  border: 1px solid rgba(190, 240, 255, 0.85); box-shadow: 0 0 10px rgba(120, 220, 255, 0.45); animation: ripple .9s cubic-bezier(.15, .6, .3, 1) forwards; }
+.ripple.b { animation-delay: .14s; opacity: 0; }
+@keyframes ripple { 0% { transform: scale(1); opacity: .95; } 100% { transform: scale(9); opacity: 0; } }
+.title-msg { font-family: var(--sans); font-size: 12px; letter-spacing: .18em; color: rgba(200, 240, 255, 0.85); margin: 1.6em 0 0; }
+.title-msg.hidden { display: none; }
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
 .hidden { display: none !important; }
 button { font: inherit; color: inherit; }
@@ -156,5 +177,7 @@ dialog#credits dd { margin: 0; }
 }
 @media (max-width: 520px) { #c-lyrics { padding: 4px 6px; } }
 @media (prefers-reduced-motion: reduce) {
+  #cursor .wave { animation: none; opacity: 0; }
+  .ripple { animation-duration: .5s; }
   .title-bg { transition: opacity 1s; transform: none !important; }
 }

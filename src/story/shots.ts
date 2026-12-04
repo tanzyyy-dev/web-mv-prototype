@@ -118,9 +118,10 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
         zoom: lerp(2.8, 1.1, k), focusX: lerp(0.466, 0.5, k), focusY: lerp(0.432, 0.46, k), px: pp.x, py: pp.y,
       });
       L.u.uBlur.value = lerp(2.5, 0, easeOut(range(c.t, 5.6, 7.2)));
-      L.u.uExposure.value = lerp(0.75, 1.05, range(c.t, 5.6, 7.5));
+      L.u.uExposure.value = lerp(0.75, 1.0, range(c.t, 5.6, 7.5));
       motes.u.uOpacity.value = range(c.t, 6, 8);
-      return { ...COLD, bloom: 0.75, bloomThreshold: 0.45, vignette: 0.5, contrast: 1.08 };
+      // threshold above her glowing irises: only the orb and motes bloom (eyes looked unnaturally lit)
+      return { ...COLD, bloom: 0.75, bloomThreshold: 0.75, vignette: 0.5, contrast: 1.08 };
     };
   });
 
@@ -174,7 +175,8 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
       sync(c, bg, g, r, orb, motes);
       const col = smooth(range(c.t, LIGHT_AT + 0.3, LIGHT_AT + 2.2));
       const a = easeInOut(range(c.t, LIGHT_AT - 2.6, LIGHT_AT + 0.4));
-      orb.mesh.position.set(lerp(2.4, 0.02, a), lerp(0.9, 0.32, a) + Math.sin(c.t * 1.3) * 0.03 * (1 - a), lerp(0.6, 0.18, a));
+      // lands on the centroid of the clasped hands in c01_sing (x 0.063, 1.551 above the feet)
+      orb.mesh.position.set(lerp(2.4, 0.063, a), lerp(0.9, 0.40, a) + Math.sin(c.t * 1.3) * 0.03 * (1 - a), lerp(0.6, 0.1, a));
       orb.u.uIntensity.value = range(c.t, 26.5, 27.5) * (0.8 + col * 0.8);
       g.u.uSat.value = lerp(0.05, 1, col); r.u.uSat.value = g.u.uSat.value;
       g.u.uRim.value = lerp(0.15, 0.6, col);

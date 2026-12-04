@@ -5,6 +5,7 @@ import { detectQuality, AdaptiveResolution } from './engine/quality';
 import { Stage } from './render/stage';
 import { Assets, type Manifest } from './story/assets';
 import { buildShots, BUILD_KEYS } from './story/shots';
+import { initCursor, suppressBrowserGestures } from './ui/cursor';
 import { MUSIC, env, beat } from './story/music';
 import { LyricsView, type Caption } from './ui/lyrics';
 import manifest from './data/images.json';
@@ -112,7 +113,7 @@ async function boot() {
   }
 }
 $('#retry').addEventListener('click', () => { $('#error').classList.add('hidden'); boot(); });
-audio.el.addEventListener('error', () => { if (state === 'playing' || state === 'paused') fail('音声の再生に失敗しました。再試行してください。'); });
+audio.el.addEventListener('error', () => { if (state === 'playing' || state === 'paused') sessionExpired('音声が途切れました。もう一度、最初から会いに行けます。'); });
 
 /* ---------- start / end ---------- */
 async function start() {
@@ -128,6 +129,7 @@ async function start() {
     return;
   }
   state = 'playing';
+  $('#title-msg').classList.add('hidden');
   $('#title').classList.add('leaving');
   $('#controls').classList.remove('hidden');
   poke();
@@ -182,8 +184,12 @@ function setPlayIcon() {
   playBtn.setAttribute('aria-label', paused ? '再生' : '一時停止');
 }
 async function togglePlay() {
+  autoPaused = false;
   if (state === 'playing') { audio.pause(); state = 'paused'; }
-  else if (state === 'paused') { await audio.play().catch(() => {}); state = 'playing'; }
+  else if (state === 'paused') {
+    try { await audio.play(); state = 'playing'; }
+    catch { sessionExpired('音声を再開できませんでした。もう一度、最初から会いに行けます。'); return; }
+  }
   else if (state === 'ended') { $('#replay').click(); }
   setPlayIcon(); poke();
 }
@@ -250,19 +256,68 @@ const onPointer = (x: number, y: number) => {
 window.addEventListener('pointermove', (e) => { onPointer(e.clientX, e.clientY); if (state === 'playing' || state === 'paused') poke(); });
 window.addEventListener('pointerdown', (e) => { onPointer(e.clientX, e.clientY); if (state === 'playing' || state === 'paused') poke(); });
 
+initCursor(document.body);
+suppressBrowserGestures();
+// leaving fullscreen does not always fire a pointermove: bring the controls / cursor back explicitly
+document.addEventListener('fullscreenchange', () => { if (state === 'playing' || state === 'paused') poke(); });
+document.addEventListener('webkitfullscreenchange', () => { if (state === 'playing' || state === 'paused') poke(); });
+
+/* ---------- tab switching and session expiry ---------- */
+// Hiding the tab pauses her (and the music); coming back resumes where it stopped.
+// After a long absence — or when the page is restored from the back/forward cache, or the audio can no
+// longer be resumed — the "connection" is over: back to the title, to listen again from the beginning.
+const SESSION_LIMIT_MS = 10 * 60 * 1000;
+let autoPaused = false;
+let hiddenAt = 0;
+function sessionExpired(reason: string) {
+  autoPaused = false;
+  audio.pause();
+  audio.seek(0);
+  forcedTime = null;
+  state = 'ready';
+  $('#ending').classList.remove('show'); $('#ending').classList.add('hidden');
+  ctl.classList.add('hidden'); ctl.classList.remove('fade');
+  document.body.classList.remove('idle');
+  const msg = $('#title-msg'); msg.textContent = reason; msg.classList.remove('hidden');
+  $('#title').classList.remove('leaving', 'hidden');
+  setPlayIcon();
+  tabTitle(0);
+}
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) {
+    hiddenAt = performance.now();
+    if (state === 'playing') { audio.pause(); state = 'paused'; autoPaused = true; setPlayIcon(); }
+  } else {
+    const away = performance.now() - hiddenAt;
+    if ((state === 'playing' || state === 'paused') && hiddenAt && away > SESSION_LIMIT_MS) {
+      sessionExpired('接続が途切れていました。もう一度、最初から会いに行けます。');
+    } else if (autoPaused && state === 'paused') {
+      autoPaused = false;
+      try { await audio.play(); state = 'playing'; }
+      catch { /* autoplay refused (e.g. iOS after a long background): stays paused, controls shown */ }
+      setPlayIcon(); poke();
+    }
+  }
+  tabTitle(audio.time());
+});
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && (state === 'playing' || state === 'paused' || state === 'ended')) {
+    sessionExpired('接続が途切れていました。もう一度、最初から会いに行けます。');
+  }
+});
+
 /* ---------- the browser itself is part of the story ---------- */
 let lastTitle = '';
 function tabTitle(t: number) {
   let s: string;
   if (state === 'ended') s = 'ありがとう。';
-  else if (document.hidden && state === 'playing') s = '……まだ、そこにいる？';
+  else if (document.hidden && (state === 'playing' || autoPaused)) s = '……まだ、そこにいる？';
   else if ((state === 'playing' || state === 'paused') && t >= THREE_MIN_LEFT) {
     const r = Math.max(0, Math.ceil(MUSIC.duration - t));
     s = `あと ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')} ─ 君が消えるまで`;
   } else s = '君が消えるまで、あと三分。';
   if (s !== lastTitle) { document.title = s; lastTitle = s; }
 }
-document.addEventListener('visibilitychange', () => tabTitle(audio.time()));
 
 /* ---------- resize ---------- */
 let resizeRaf = 0;
