@@ -1,0 +1,6 @@
+Use the image generation tool to create ONE image. The attached image is the official character reference for the heroine. Keep her identity strictly consistent: same face shape, same cyan eyes, same very long straight silver-white hair with wispy bangs and sidelocks, black zip-up high-neck long-sleeve top under a white/pale-cyan glossy dress, no accessories, same soft translucent anime illustration style and rendering quality.
+
+Scene (landscape 16:9, cinematic key visual for a music video titled "Until you vanish, three minutes left"):
+A vast dark digital void, deep navy and black. The heroine stands small in the lower-center third of the frame, full body, on an endless dark mirror-like floor that faintly reflects her. A single small cyan-white light floats in front of her at chest height, and she looks at it gently. Very faint, sparse floating light motes and a barely visible horizon glow. Lots of negative space above her for a title. Lonely, quiet, beautiful, melancholic. Soft rim light on her hair. No text, no letters, no logos, no UI, no watermark.
+
+After generating, save the final image as PNG to: art/gen/k00_title.png (relative to the current working directory). Do not edit any other files.

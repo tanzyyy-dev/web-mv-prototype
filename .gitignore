@@ -1,0 +1,6 @@
+verify/
+node_modules/
+dist/
+.DS_Store
+art/logs/
+art/cutout/

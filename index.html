@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#02050b" />
+  <meta name="description" content="Web MV『君が消えるまで、あと三分。』— ブラウザの中にしか存在できない少女の、最後の歌。" />
+  <title>君が消えるまで、あと三分。</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2302050b'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23bff3ff'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%23bff3ff' opacity='.18'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <div id="lyrics" role="region" aria-label="歌詞"></div>
+  <div id="captions" aria-hidden="true"></div>
+
+  <!-- Title screen -->
+  <section id="title" class="overlay" aria-labelledby="title-h">
+    <div class="title-bg"></div>
+    <div class="title-inner">
+      <h1 id="title-h" class="title-text">君が消えるまで、<br class="sp" />あと三分。</h1>
+      <p class="title-sub">ブラウザの中にしか存在できない少女の、最後の歌。</p>
+      <button id="start" class="btn-start" disabled>
+        <span class="btn-label">読み込み中</span>
+        <span class="btn-progress" aria-hidden="true"><i></i></span>
+      </button>
+      <p class="title-note">音声が流れます ／ 約4分28秒 ／ ヘッドフォン推奨</p>
+    </div>
+  </section>
+
+  <!-- Ending -->
+  <section id="ending" class="overlay hidden" aria-live="polite">
+    <p class="end-l1">彼女の記憶は、あなたの中に保存されました。</p>
+    <p class="end-l2">ブラウザを閉じると、彼女はいなくなる。</p>
+    <div class="end-actions">
+      <button id="replay" class="btn-ghost">もう一度、会いに行く</button>
+      <button id="credits-open-end" class="btn-text">クレジット</button>
+    </div>
+  </section>
+
+  <!-- Controls -->
+  <div id="controls" class="hidden" role="toolbar" aria-label="再生操作">
+    <button id="c-play" class="ic" aria-label="一時停止"><svg viewBox="0 0 24 24"><path class="i-pause" d="M7 5h3v14H7zM14 5h3v14h-3z"/><path class="i-play" d="M8 5v14l11-7z"/></svg></button>
+    <span id="c-time" class="time">0:00 / 4:27</span>
+    <input id="c-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="再生位置" />
+    <button id="c-mute" class="ic" aria-label="ミュート"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="i-wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6"/><path class="i-x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    <input id="c-vol" type="range" min="0" max="100" value="90" aria-label="音量" />
+    <button id="c-lyrics" class="tx on" aria-pressed="true" title="歌詞の表示切替 (L)">歌詞</button>
+    <button id="c-motion" class="tx" aria-pressed="false" title="動きを抑える">動きを抑える</button>
+    <button id="c-credits" class="tx" title="クレジット">ⓘ</button>
+    <button id="c-full" class="ic" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+  </div>
+
+  <!-- Credits -->
+  <dialog id="credits">
+    <h2>クレジット</h2>
+    <dl>
+      <dt>楽曲・歌詞</dt><dd>『君が消えるまで、あと三分。』（AI生成楽曲。公開・再配布条件は確認中）</dd>
+      <dt>キャラクター・イラスト</dt><dd>基準キャラクター画像と、それを参照した生成AIによる派生画像（制作記録：art/）</dd>
+      <dt>映像・演出・実装</dt><dd>Three.js によるリアルタイム描画（完成動画は使用していません）</dd>
+      <dt>フォント</dt><dd>Shippori Mincho — SIL Open Font License 1.1</dd>
+      <dt>ライブラリ</dt><dd>three.js（MIT License）／ GSAP（Standard “No Charge” License）</dd>
+    </dl>
+    <p class="cr-keys">操作：Space 再生/一時停止 ・ ←→ 5秒移動 ・ M ミュート ・ L 歌詞 ・ F 全画面</p>
+    <form method="dialog"><button class="btn-ghost">閉じる</button></form>
+  </dialog>
+
+  <!-- Errors -->
+  <section id="error" class="overlay hidden" role="alert">
+    <p id="error-msg">読み込みに失敗しました。</p>
+    <button id="retry" class="btn-ghost">再試行する</button>
+  </section>
+
+  <noscript><p class="noscript">この作品の鑑賞には JavaScript を有効にしてください。</p></noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

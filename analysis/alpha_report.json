@@ -1,0 +1,30 @@
+{
+ "c00_ref": {
+  "transparentPct": 33.5,
+  "opaquePct": 64.3,
+  "partialPct": 2.3,
+  "borderMaxAlpha": 255,
+  "ok": true
+ },
+ "c01_sing": {
+  "transparentPct": 42.2,
+  "opaquePct": 52.6,
+  "partialPct": 5.2,
+  "borderMaxAlpha": 0,
+  "ok": true
+ },
+ "c02_reachup": {
+  "transparentPct": 55.4,
+  "opaquePct": 38.6,
+  "partialPct": 6.0,
+  "borderMaxAlpha": 0,
+  "ok": true
+ },
+ "c03_back": {
+  "transparentPct": 42.0,
+  "opaquePct": 54.8,
+  "partialPct": 3.2,
+  "borderMaxAlpha": 0,
+  "ok": true
+ }
+}
