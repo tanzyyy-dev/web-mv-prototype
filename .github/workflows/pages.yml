@@ -1,8 +1,10 @@
-# GitHub Pages deployment — MANUAL ONLY.
-# Not triggered on push on purpose: publishing waits until the music / image rights are confirmed
-# (see docs/requirements.md §10). Run it from the Actions tab ("Run workflow") once approved.
+# GitHub Pages deployment: runs on every push to main (or manually from the Actions tab).
+# Published at the user's request on 2026-12-04 for real-device testing. Music / image rights are
+# still unconfirmed (see docs/requirements.md §10).
 name: Deploy to GitHub Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
