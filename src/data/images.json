@@ -7,7 +7,8 @@
   "edge": "c00_ref.edge.webp",
   "w": 1755,
   "h": 2560,
-  "aspect": 0.6854
+  "aspect": 0.6854,
+  "v": "e26c6739de"
  },
  "c01_sing": {
   "type": "cutout",
@@ -17,7 +18,8 @@
   "edge": "c01_sing.edge.webp",
   "w": 889,
   "h": 2560,
-  "aspect": 0.3474
+  "aspect": 0.3474,
+  "v": "2e693d7211"
  },
  "c02_reachup": {
   "type": "cutout",
@@ -27,7 +29,8 @@
   "edge": "c02_reachup.edge.webp",
   "w": 1385,
   "h": 2560,
-  "aspect": 0.5412
+  "aspect": 0.5412,
+  "v": "beaedf3cfd"
  },
  "c03_back": {
   "type": "cutout",
@@ -37,7 +40,8 @@
   "edge": "c03_back.edge.webp",
   "w": 797,
   "h": 2560,
-  "aspect": 0.3113
+  "aspect": 0.3113,
+  "v": "50fb61eb36"
  },
  "k00_title": {
   "type": "shot",
@@ -47,7 +51,8 @@
   "depth": "k00_title.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "507e68c67b"
  },
  "k01_corner": {
   "type": "shot",
@@ -57,7 +62,8 @@
   "depth": "k01_corner.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "9e6664c383"
  },
  "k02_fragment": {
   "type": "shot",
@@ -67,7 +73,8 @@
   "depth": "k02_fragment.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "63af08c51b"
  },
  "k03_starsea": {
   "type": "shot",
@@ -77,7 +84,8 @@
   "depth": "k03_starsea.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "387b5736da"
  },
  "k04_window": {
   "type": "shot",
@@ -87,7 +95,8 @@
   "depth": "k04_window.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "bdb0545d95"
  },
  "k05_tear": {
   "type": "shot",
@@ -97,7 +106,8 @@
   "depth": "k05_tear.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "697055beac"
  },
  "k06_sky": {
   "type": "shot",
@@ -107,7 +117,8 @@
   "depth": "k06_sky.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "9fe566b0ac"
  },
  "k07_glass": {
   "type": "shot",
@@ -117,7 +128,8 @@
   "depth": "k07_glass.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "3864d2586e"
  },
  "k08_reach": {
   "type": "shot",
@@ -127,7 +139,8 @@
   "depth": "k08_reach.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "f06e839035"
  },
  "k09_smile": {
   "type": "shot",
@@ -137,7 +150,8 @@
   "depth": "k09_smile.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "fac209d5c2"
  },
  "k10_empty": {
   "type": "shot",
@@ -147,7 +161,8 @@
   "depth": "k10_empty.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "157e90e7cc"
  },
  "k11_city": {
   "type": "shot",
@@ -157,7 +172,8 @@
   "depth": "k11_city.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "add863e7c3"
  },
  "k12_lightrain": {
   "type": "shot",
@@ -167,7 +183,8 @@
   "depth": "k12_lightrain.depth.webp",
   "w": 3072,
   "h": 1729,
-  "aspect": 1.7768
+  "aspect": 1.7768,
+  "v": "eeaffa784b"
  },
  "ref": {
   "type": "shot",
@@ -177,6 +194,7 @@
   "depth": "ref.depth.webp",
   "w": 2048,
   "h": 2688,
-  "aspect": 0.7619
+  "aspect": 0.7619,
+  "v": "8b82b90ae9"
  }
 }

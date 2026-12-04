@@ -60,9 +60,10 @@ function loadList(): LoadItem[] {
   const items: LoadItem[] = [];
   for (const [key, e] of Object.entries(M)) {
     const src = q.texture === 'S' ? e.small : q.texture === 'M' ? e.mid : e.src;
-    items.push({ key, url: `${BASE}images/${src}`, kind: 'image', weight: q.texture === 'S' ? 120 : q.texture === 'M' ? 260 : 520 });
-    if (e.depth) items.push({ key: `${key}.depth`, url: `${BASE}images/${e.depth}`, kind: 'image', weight: 20 });
-    if (e.edge) items.push({ key: `${key}.edge`, url: `${BASE}images/${e.edge}`, kind: 'image', weight: 10 });
+    const v = e.v ? `?v=${e.v}` : ''; // content hash: never reuse an older cached image
+    items.push({ key, url: `${BASE}images/${src}${v}`, kind: 'image', weight: q.texture === 'S' ? 120 : q.texture === 'M' ? 260 : 520 });
+    if (e.depth) items.push({ key: `${key}.depth`, url: `${BASE}images/${e.depth}${v}`, kind: 'image', weight: 20 });
+    if (e.edge) items.push({ key: `${key}.edge`, url: `${BASE}images/${e.edge}${v}`, kind: 'image', weight: 10 });
   }
   items.push({ key: 'audio', url: `${BASE}audio/track.mp3`, kind: 'audio', weight: 6000 });
   return items;
@@ -71,7 +72,7 @@ function loadList(): LoadItem[] {
 const titleBg = $('.title-bg');
 const bgImg = new Image();
 bgImg.onload = () => titleBg.classList.add('ready');
-bgImg.src = `${BASE}images/k00_title.s.webp`;
+bgImg.src = `${BASE}images/k00_title.s.webp?v=${M.k00_title.v ?? ''}`;
 
 const btn = $<HTMLButtonElement>('#start');
 const btnLabel = btn.querySelector('.btn-label') as HTMLElement;

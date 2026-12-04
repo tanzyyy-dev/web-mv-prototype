@@ -134,4 +134,5 @@ for sid in sorted(p.stem for p in GEN.glob("c*.png")) + ["c00_ref"]:
     print("cutout", sid, L, report[sid], flush=True)
 
 MAN.write_text(json.dumps(dict(sorted(manifest.items())), indent=1))
+import runpy; runpy.run_path(str(ROOT / "scripts/art/stamp_manifest.py"))  # cache-busting content hashes
 report_p.write_text(json.dumps(report, indent=1))
