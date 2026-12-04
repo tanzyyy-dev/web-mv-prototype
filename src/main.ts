@@ -4,7 +4,7 @@ import { loadAll, type LoadItem } from './engine/loader';
 import { detectQuality, AdaptiveResolution } from './engine/quality';
 import { Stage } from './render/stage';
 import { Assets, type Manifest } from './story/assets';
-import { buildShots } from './story/shots';
+import { buildShots, BUILD_KEYS } from './story/shots';
 import { MUSIC, env, beat } from './story/music';
 import { LyricsView, type Caption } from './ui/lyrics';
 import manifest from './data/images.json';
@@ -59,8 +59,8 @@ const M = manifest as unknown as Manifest;
 function loadList(): LoadItem[] {
   const items: LoadItem[] = [];
   for (const [key, e] of Object.entries(M)) {
-    const src = q.smallTextures ? e.small : e.src;
-    items.push({ key, url: `${BASE}images/${src}`, kind: 'image', weight: q.smallTextures ? 120 : 260 });
+    const src = q.texture === 'S' ? e.small : q.texture === 'M' ? e.mid : e.src;
+    items.push({ key, url: `${BASE}images/${src}`, kind: 'image', weight: q.texture === 'S' ? 120 : q.texture === 'M' ? 260 : 520 });
     if (e.depth) items.push({ key: `${key}.depth`, url: `${BASE}images/${e.depth}`, kind: 'image', weight: 20 });
     if (e.edge) items.push({ key: `${key}.edge`, url: `${BASE}images/${e.edge}`, kind: 'image', weight: 10 });
   }
@@ -94,8 +94,10 @@ async function boot() {
       audio.el.addEventListener('loadedmetadata', () => res(), { once: true });
       audio.el.addEventListener('error', () => rej(new Error('audio decode')), { once: true });
     });
-    const assets = new Assets(M, loaded.images, stage.renderer.capabilities.getMaxAnisotropy());
-    stage.setShots(buildShots(assets, q));
+    const assets = new Assets(M, loaded.blobs, stage.renderer.capabilities.getMaxAnisotropy());
+    await assets.prepare(BUILD_KEYS);
+    stage.setShots(buildShots(assets, q), assets);
+    assets.releaseBuildImages(BUILD_KEYS);
     stage.compileAll();
     lyrics = new LyricsView($('#lyrics'), $('#captions'), captions);
     state = 'ready';
@@ -153,14 +155,24 @@ const ctl = $('#controls');
 const playBtn = $('#c-play'), muteBtn = $('#c-mute'), seek = $<HTMLInputElement>('#c-seek'), vol = $<HTMLInputElement>('#c-vol');
 const timeEl = $('#c-time');
 let hideTimer = 0;
+// Touch screens keep :hover and focus on the last tapped control, which used to pin the bar on screen
+// (iPhone). Only a real mouse hover or keyboard focus (:focus-visible) keeps the bar up.
+let lastPointer = 'mouse';
+window.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; }, { capture: true });
+ctl.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'mouse') return;
+  setTimeout(() => { const a = document.activeElement as HTMLElement | null; if (a && ctl.contains(a) && !scrubbing) a.blur(); }, 0);
+});
 function poke() {
   ctl.classList.remove('fade');
   document.body.classList.remove('idle');
   clearTimeout(hideTimer);
   hideTimer = window.setTimeout(() => {
-    if (state === 'playing' && !ctl.matches(':hover') && !ctl.contains(document.activeElement)) {
+    const hovered = lastPointer === 'mouse' && ctl.matches(':hover');
+    const keyboard = !!ctl.querySelector(':focus-visible');
+    if (state === 'playing' && !hovered && !keyboard && !scrubbing) {
       ctl.classList.add('fade'); document.body.classList.add('idle');
-    }
+    } else if (state === 'playing') poke();
   }, 2600);
 }
 function setPlayIcon() {
@@ -183,7 +195,8 @@ seek.addEventListener('input', () => {
   if (state === 'ended') { state = 'paused'; $('#ending').classList.add('hidden'); $('#ending').classList.remove('show'); }
   poke();
 });
-seek.addEventListener('change', () => { scrubbing = false; });
+seek.addEventListener('change', () => { scrubbing = false; poke(); });
+seek.addEventListener('pointerup', () => { scrubbing = false; poke(); });
 vol.addEventListener('input', () => { audio.volume = +vol.value / 100; if (audio.muted && +vol.value > 0) toggleMute(); });
 function toggleMute() { audio.muted = !audio.muted; muteBtn.classList.toggle('muted', audio.muted); muteBtn.setAttribute('aria-label', audio.muted ? 'ミュート解除' : 'ミュート'); poke(); }
 muteBtn.addEventListener('click', toggleMute);
@@ -197,11 +210,20 @@ const motionBtn = $('#c-motion');
 function syncMotionBtn() { motionBtn.classList.toggle('on', motion < 1); motionBtn.setAttribute('aria-pressed', String(motion < 1)); }
 motionBtn.addEventListener('click', () => { motion = motion < 1 ? 1 : 0.35; syncMotionBtn(); poke(); });
 syncMotionBtn();
+// Fullscreen API: standard + WebKit-prefixed (older iPadOS). iPhone Safari offers no element
+// fullscreen at all (video only), so the button is removed there instead of doing nothing.
+const D = document as Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
+const root = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+const canFull = !!(document.fullscreenEnabled || D.webkitFullscreenEnabled) && !!(root.requestFullscreen || root.webkitRequestFullscreen);
 function toggleFull() {
-  if (document.fullscreenElement) document.exitFullscreen?.();
-  else document.documentElement.requestFullscreen?.().catch(() => {});
+  if (!canFull) return;
+  if (document.fullscreenElement || D.webkitFullscreenElement) {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {}); else D.webkitExitFullscreen?.();
+  } else if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+  else root.webkitRequestFullscreen?.();
 }
-$('#c-full').addEventListener('click', toggleFull);
+if (canFull) $('#c-full').addEventListener('click', toggleFull);
+else $('#c-full').remove();
 const credits = $<HTMLDialogElement>('#credits');
 const openCredits = () => { credits.showModal(); };
 $('#c-credits').addEventListener('click', openCredits);

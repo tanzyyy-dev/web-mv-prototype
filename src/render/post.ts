@@ -11,7 +11,7 @@ export interface Grade {
 }
 export const defaultGrade = (): Grade => ({
   exposure: 1, contrast: 1.05, saturation: 1, lift: [0.0, 0.004, 0.012], gain: [1, 1, 1],
-  vignette: 0.35, grain: 0.045, ca: 0.0015, glitch: 0, fade: 0, white: 0, blur: 0, crack: 0,
+  vignette: 0.35, grain: 0.03, ca: 0, glitch: 0, fade: 0, white: 0, blur: 0, crack: 0,
   bloom: 0.55, bloomRadius: 0.55, bloomThreshold: 0.62, letterbox: 0,
 });
 const lerp = (a: number, b: number, m: number) => a + (b - a) * m;

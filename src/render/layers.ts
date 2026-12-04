@@ -7,22 +7,30 @@ import { NOISE, RELEASE } from './glsl';
 /* ------------------------------------------------------------------------------------------ */
 const photoVert = /* glsl */ `
 uniform sampler2D uDepth; uniform float uDepthScale;
-varying vec2 vUv; varying float vDepth;
+varying vec2 vUv;
 void main(){
   vUv = uv;
-  float d = texture2D(uDepth, uv).r;
-  vDepth = d;
+  // displacement uses a heavily smoothed depth (mip LOD ~4 plus a small tap ring): a sharp depth
+  // step stretched the mesh within one grid cell and made hair / face outlines look torn and stair-stepped
+  float d = textureLod(uDepth, uv, 4.0).r * 0.4;
+  for (int i = 0; i < 6; i++) {
+    float a = float(i) * 1.0472;
+    d += textureLod(uDepth, uv + vec2(cos(a), sin(a)) * vec2(0.012, 0.021), 3.5).r * 0.1;
+  }
   vec3 p = position; p.z += d * uDepthScale; // forward only: edges never recede and expose the frame
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 
 const photoFrag = /* glsl */ `
-uniform sampler2D uMap; uniform vec2 uTexel;
+uniform sampler2D uMap;
 uniform float uOpacity, uFocus, uAperture, uBlur, uSat, uExposure, uDissolve, uTime, uGlitch, uWarm;
 uniform vec3 uTint;
-varying vec2 vUv; varying float vDepth;
+varying vec2 vUv;
+uniform sampler2D uDepth;
 ${NOISE}
 // explicit LOD everywhere: implicit derivatives inside the divergent DoF branch caused seams
+// texel size from the bound texture itself (images are swapped in lazily, sizes differ per tier)
+#define uTexel (1.0 / vec2(textureSize(uMap, 0)))
 float baseLod(vec2 uv){ vec2 dx = dFdx(uv) / uTexel, dy = dFdy(uv) / uTexel; return max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); }
 vec3 dofSample(vec2 uv, float r, float lod0){
   if (r < 0.35) return textureLod(uMap, uv, lod0).rgb;
@@ -43,7 +51,10 @@ void main(){
     if (h < uGlitch * 0.5) uv.x += (hash12(vec2(band, 7.0)) - 0.5) * 0.08 * uGlitch;
   }
   float lod0 = baseLod(vUv);
-  float coc = clamp(abs(vDepth - uFocus) * uAperture, 0.0, 14.0) + uBlur;
+  // circle of confusion per fragment from a lightly smoothed depth, so the focus edge follows the
+  // silhouette instead of the coarse mesh
+  float dep = textureLod(uDepth, vUv, 1.0).r;
+  float coc = clamp(abs(dep - uFocus) * uAperture, 0.0, 14.0) + uBlur;
   vec3 c = dofSample(uv, coc, lod0);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSat);
@@ -71,12 +82,10 @@ export class PhotoLayer {
     this.width = 2 * aspect;
     const [sx, sy] = opts.segments ?? [192, 108];
     const geo = new THREE.PlaneGeometry(this.width, this.height, sx, sy);
-    const img = map.image as { width: number; height: number };
     this.mat = new THREE.ShaderMaterial({
       vertexShader: photoVert, fragmentShader: photoFrag, transparent: true, depthWrite: false,
       uniforms: {
         uMap: { value: map }, uDepth: { value: depth }, uDepthScale: { value: opts.depthScale ?? 0.25 },
-        uTexel: { value: new THREE.Vector2(1 / img.width, 1 / img.height) },
         uOpacity: { value: 1 }, uFocus: { value: 0.5 }, uAperture: { value: 0 }, uBlur: { value: 0 },
         uSat: { value: 1 }, uExposure: { value: 1 }, uDissolve: { value: 0 }, uTime: { value: 0 },
         uGlitch: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) }, uWarm: { value: 0 },
@@ -96,7 +105,7 @@ varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 const cutFrag = /* glsl */ `
-uniform sampler2D uMap, uEdge; uniform vec2 uTexel;
+uniform sampler2D uMap, uEdge;
 uniform float uOpacity, uTime, uFlutter, uBlur, uSat, uExposure, uRelease, uRim, uGlitch, uGhost, uBottom;
 uniform vec3 uTint, uRimColor;
 varying vec2 vUv;
@@ -145,11 +154,10 @@ export class CutoutLayer {
   readonly width: number;
   constructor(public map: THREE.Texture, public edge: THREE.Texture, public aspect: number, public height = 2) {
     this.width = height * aspect;
-    const img = map.image as { width: number; height: number };
     this.mat = new THREE.ShaderMaterial({
       vertexShader: cutVert, fragmentShader: cutFrag, transparent: true, depthWrite: false,
       uniforms: {
-        uMap: { value: map }, uEdge: { value: edge }, uTexel: { value: new THREE.Vector2(1 / img.width, 1 / img.height) },
+        uMap: { value: map }, uEdge: { value: edge },
         uOpacity: { value: 1 }, uTime: { value: 0 }, uFlutter: { value: 1 }, uBlur: { value: 0 }, uSat: { value: 1 },
         uExposure: { value: 1 }, uRelease: { value: -1 }, uRim: { value: 0.35 }, uGlitch: { value: 0 }, uGhost: { value: 0 }, uBottom: { value: 0 }, uFace: { value: new THREE.Vector2(0.5, 0.85) },
         uTint: { value: new THREE.Color(1, 1, 1) }, uRimColor: { value: new THREE.Color(0.45, 0.85, 1.0) },

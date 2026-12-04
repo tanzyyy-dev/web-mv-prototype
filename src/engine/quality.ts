@@ -6,7 +6,7 @@ export interface Quality {
   dpr: number;
   particleScale: number;   // multiplies particle counts
   bloomScale: number;      // bloom render resolution
-  smallTextures: boolean;  // 1024px variants
+  texture: 'L' | 'M' | 'S'; // image variant: L <=3072px (2x super-resolved), M <=2048px, S <=1024px
 }
 
 export function detectQuality(gl?: WebGL2RenderingContext | null): Quality {
@@ -32,7 +32,9 @@ export function detectQuality(gl?: WebGL2RenderingContext | null): Quality {
     tier, maxDpr, dpr: maxDpr,
     particleScale: tier === 'high' ? 1 : tier === 'medium' ? 0.5 : 0.25,
     bloomScale: tier === 'high' ? 0.5 : 0.35,
-    smallTextures: tier !== 'high',
+    // close-ups need the full-resolution art even on phones (the frame shows ~1/4 of a 16:9 image);
+    // only memory-starved devices fall back to the mid size, and the low tier to the small one
+    texture: tier === 'low' ? 'S' : tier === 'high' || mem >= 6 ? 'L' : 'M',
   };
 }
 

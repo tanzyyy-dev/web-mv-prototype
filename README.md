@@ -43,7 +43,7 @@ public/audio/track.mp3     音源（原本とバイト一致のコピー）
 public/images/             配信用 WebP（本体・小・奥行き・輪郭）
 public/fonts/              Shippori Mincho のサブセット（SIL OFL 1.1）
 scripts/analysis/          楽曲解析（Demucs, Whisper, librosa）
-scripts/art/               画像生成（Codex CLI）と加工
+scripts/art/               画像生成（Codex CLI）、背景のグリーン化、超解像、加工
 scripts/verify/            Playwright によるスクリーンショット・再生テスト
 art/                       プロンプト・生成原本（art/README.md）
 analysis/                  解析の中間データ

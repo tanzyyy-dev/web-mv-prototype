@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type Img, drawUpright } from '../engine/loader';
 import { NOISE, RELEASE } from './glsl';
 
 /** Deterministic PRNG so every run / seek produces the same particle field. */
@@ -120,14 +121,14 @@ void main(){
 export class DissolveParticles {
   readonly points: THREE.Points;
   readonly mat: THREE.ShaderMaterial;
-  constructor(img: HTMLImageElement, map: THREE.Texture, edge: THREE.Texture, width: number, height: number, count: number, seed = 7) {
+  constructor(img: Img, map: THREE.Texture, edge: THREE.Texture, width: number, height: number, count: number, seed = 7) {
     // sample opaque pixels on a jittered grid using the image's alpha
     const cols = Math.round(Math.sqrt(count * (img.width / img.height) * 1.6));
     const rows = Math.round(cols * (img.height / img.width));
     const cv = document.createElement('canvas');
     cv.width = cols; cv.height = rows;
     const g = cv.getContext('2d', { willReadFrequently: true })!;
-    g.drawImage(img, 0, 0, cols, rows);
+    drawUpright(g, img, 0, 0, cols, rows);
     const data = g.getImageData(0, 0, cols, rows).data;
     const rnd = mulberry32(seed);
     const uvs: number[] = []; const rn: number[] = [];

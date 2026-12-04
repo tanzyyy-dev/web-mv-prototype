@@ -3,6 +3,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { FullscreenPass, mixFrag, finalFrag, defaultGrade, mixGrade, TRANS, type Grade } from './post';
 import type { Shot, FrameCtx } from '../story/types';
 import type { Quality } from '../engine/quality';
+import type { Assets } from '../story/assets';
 
 /**
  * Renders the shot list as a function of master time:
@@ -44,7 +45,8 @@ export class Stage {
 
   get gl() { return this.renderer.getContext() as WebGL2RenderingContext; }
 
-  setShots(shots: Shot[]) { this.shots = shots.sort((a, b) => a.start - b.start); }
+  private assets: Assets | null = null;
+  setShots(shots: Shot[], assets: Assets) { this.shots = shots.sort((a, b) => a.start - b.start); this.assets = assets; }
   get allShots() { return this.shots; }
   setCrackCenter(x: number, y: number) { this.fin.mat.uniforms.uCrackCenter.value.set(x, y); }
 
@@ -83,17 +85,23 @@ export class Stage {
   }
 
   private residency(t: number) {
+    const A = this.assets!;
     const need = new Set<THREE.Texture>();
     for (const s of this.shots) {
-      if (s.end + 4 >= t && s.start - 8 <= t) s.textures.forEach((x) => need.add(x));
+      // decode from 10 s ahead (async, off the main thread), keep until 4 s after the shot
+      if (s.end + 4 >= t && s.start - 10 <= t) s.textures.forEach((x) => need.add(x));
     }
     let uploads = 0;
     for (const tex of need) {
       if (this.resident.has(tex)) { this.resident.set(tex, t); continue; }
-      if (uploads < 2) { this.renderer.initTexture(tex); uploads++; this.resident.set(tex, t); }
+      A.request(tex);
+      // one upload per frame; with ImageBitmaps a 3072px texture is a ~4 ms copy
+      if (A.isReady(tex) && uploads < 1) {
+        this.renderer.initTexture(tex); A.uploaded(tex); uploads++; this.resident.set(tex, t);
+      }
     }
     for (const [tex, last] of this.resident) {
-      if (!need.has(tex) && Math.abs(t - last) > 15) { tex.dispose(); this.resident.delete(tex); }
+      if (!need.has(tex) && Math.abs(t - last) > 15) { tex.dispose(); A.released(tex); this.resident.delete(tex); }
     }
   }
   get residentCount() { return this.resident.size; }
@@ -140,14 +148,16 @@ export class Stage {
       // shot values are artistic 0..~1.6; map to a restrained physical range
       this.bloom.strength = grade.bloom * 0.42;
       this.bloom.radius = 0.25 + grade.bloomRadius * 0.5;
-      this.bloom.threshold = Math.min(0.97, 0.6 + grade.bloomThreshold * 0.45);
+      // illustration whites (hair gloss) sit at ~0.85-1.0 linear: keep them below the threshold so only
+      // emissive light (orbs, particles, rain) blooms; blooming hair read as blown-out and smeared
+      this.bloom.threshold = Math.min(0.97, 0.7 + grade.bloomThreshold * 0.38);
       this.bloom.render(this.renderer, null as any, this.rtMix, 0, false);
     }
     const f = this.fin.mat.uniforms;
     f.uScene.value = this.rtMix.texture;
     f.uTime.value = realTime;
     f.uExposure.value = grade.exposure; f.uContrast.value = grade.contrast; f.uSat.value = grade.saturation;
-    f.uVignette.value = grade.vignette; f.uGrain.value = grade.grain; f.uCA.value = grade.ca * base.motion + 0.0004;
+    f.uVignette.value = grade.vignette; f.uGrain.value = grade.grain; f.uCA.value = grade.ca * base.motion; // only during glitches: constant CA fringed every hair line
     f.uGlitch.value = grade.glitch * base.motion; f.uFade.value = grade.fade; f.uWhite.value = grade.white * (base.motion < 1 ? 0.5 : 1);
     f.uBlur.value = grade.blur; f.uCrack.value = grade.crack; f.uLetterbox.value = grade.letterbox;
     f.uLift.value.set(...grade.lift); f.uGain.value.set(...grade.gain);

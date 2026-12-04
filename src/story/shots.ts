@@ -38,6 +38,10 @@ function travel(t: number, t0: number, keys: [number, number][]) {
   return s;
 }
 
+/** colour images that must be decoded while building (memory atlas + particle sampling) */
+export const ATLAS_KEYS = ['k01_corner', 'k04_window', 'k02_fragment', 'k06_sky', 'k03_starsea', 'k12_lightrain', 'k07_glass', 'k05_tear', 'k09_smile', 'k11_city', 'k00_title', 'k08_reach'];
+export const BUILD_KEYS = [...ATLAS_KEYS, 'c03_back', 'c00_ref'];
+
 export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
   const P = (n: number) => Math.max(40, Math.round(n * q.particleScale));
   const shots: Shot[] = [];
@@ -102,7 +106,8 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
 
   // s01 — match cut from the light into the key visual; pull back to reveal her. Title.
   shot('s01_title', 5.55, 12.35, ['fade', 1.4], 35, (scene, cam, tex) => {
-    const L = photo('k00_title', tex, 0.22); scene.add(L.mesh);
+    // small figure in a wide frame: strong parallax tore her outline
+    const L = photo('k00_title', tex, 0.12); scene.add(L.mesh);
     const motes = new Motes(P(500), 12, { box: V3(5, 3, 3), vel: V3(0.0, 0.05, 0.03), size: 0.012, color: C('#a9e6ff'), center: V3(0, 0, 0.6) });
     scene.add(motes.points);
     return (c) => {
@@ -110,9 +115,9 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
       const k = easeInOut(range(c.t, 5.55, 12.2));
       const pp = ptr(c);
       framePhoto(cam, L.width, L.height, c.aspect, {
-        zoom: lerp(4.2, 1.1, k), focusX: lerp(0.466, 0.5, k), focusY: lerp(0.432, 0.46, k), px: pp.x, py: pp.y,
+        zoom: lerp(2.8, 1.1, k), focusX: lerp(0.466, 0.5, k), focusY: lerp(0.432, 0.46, k), px: pp.x, py: pp.y,
       });
-      L.u.uBlur.value = lerp(2.5, 0, range(c.t, 5.6, 8.0));
+      L.u.uBlur.value = lerp(2.5, 0, easeOut(range(c.t, 5.6, 7.2)));
       L.u.uExposure.value = lerp(0.75, 1.05, range(c.t, 5.6, 7.5));
       motes.u.uOpacity.value = range(c.t, 6, 8);
       return { ...COLD, bloom: 0.75, bloomThreshold: 0.45, vignette: 0.5, contrast: 1.08 };
@@ -205,7 +210,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
   /* PRE-CHORUS 1 39.57 – 55.66                                                               */
   /* ====================================================================================== */
   let atlas: ReturnType<Assets['memoryAtlas']> | null = null;
-  const getAtlas = () => (atlas ??= A.memoryAtlas(['k01_corner', 'k04_window', 'k02_fragment', 'k06_sky', 'k03_starsea', 'k12_lightrain', 'k07_glass', 'k05_tear', 'k09_smile', 'k11_city', 'k00_title', 'k08_reach']));
+  const getAtlas = () => (atlas ??= A.memoryAtlas(ATLAS_KEYS));
 
   // s05 — 少しずつほどけてゆく / 思い出の輪郭が. Flying through memories whose outlines unravel.
   shot('s05_memories', 39.57, 46.5, ['radial', 1.6], 50, (scene, cam, tex) => {
@@ -290,6 +295,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
   // s09 — あと少し あと少しだけ / 君のそばで歌わせて. The face from the reference: she looks at you.
   shot('s09_close', 69.67, 76.32, ['dissolve', 1.2], 35, (scene, cam, tex) => {
     const L = photo('ref', tex, 0.14); scene.add(L.mesh);
+    L.u.uExposure.value = 0.93; // the reference's rim-lit hair is already near white
     const bokeh = new Motes(P(40), 91, { box: V3(2.4, 2, 0.6), vel: V3(0.02, 0.03, 0), size: 0.16, color: C('#5fd6ff'), center: V3(0, 1.2, 1.0) });
     bokeh.u.uSoft.value = 0; bokeh.u.uOpacity.value = 0.28; scene.add(bokeh.points);
     return (c) => {
@@ -313,7 +319,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
       framePhoto(cam, L.width, L.height, c.aspect, { zoom: lerp(2.5, 1.06, k), focusX: 0.5, focusY: lerp(0.56, 0.5, k), px: pp.x, py: pp.y });
       const tremor = (c.t > 83.1 ? 1 : 0) * (Math.sin(c.t * 41) > 0.6 ? 0.5 : 0.08);
       L.u.uGlitch.value = tremor;
-      return { ...NIGHT, bloom: 0.8, bloomThreshold: 0.5, vignette: 0.45, glitch: tremor * 0.5, ca: 0.0015 + tremor * 0.004 };
+      return { ...NIGHT, bloom: 0.8, bloomThreshold: 0.5, vignette: 0.45, glitch: tremor * 0.5, ca: tremor * 0.004 };
     };
   });
 
@@ -334,7 +340,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
       for (const b of glitchBeats) gl = Math.max(gl, hit(c.t, b, 9));
       L.u.uGlitch.value = gl * 0.8;
       L.u.uSat.value = 0.85;
-      return { ...NIGHT, saturation: 0.9, glitch: gl * 0.6, ca: 0.0015 + gl * 0.006, bloom: 0.7, bloomThreshold: 0.5, vignette: 0.5 };
+      return { ...NIGHT, saturation: 0.9, glitch: gl * 0.6, ca: gl * 0.006, bloom: 0.7, bloomThreshold: 0.5, vignette: 0.5 };
     };
   });
 
@@ -420,7 +426,8 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
     const bg = new Backdrop(); scene.add(bg.mesh);
     bg.u.uHorizon.value = 0.3; bg.u.uMirror.value = 0.6; bg.u.uStars.value = 1.0; bg.u.uStarLoss.value = 0.93; bg.u.uGlow.value = 0.1;
     const g = cutout('c01_sing', tex, 2.0); g.mesh.position.set(0, -1.45, 0); scene.add(g.mesh);
-    const orb = new Orb(0.75); orb.mesh.position.set(0.0, 0.02, 0.15); scene.add(orb.mesh);
+    // orb sits on the centroid of the clasped hands in c01_sing
+    const orb = new Orb(0.75); orb.mesh.position.set(0.063, 0.1, 0.15); scene.add(orb.mesh);
     const motes = new Motes(P(400), 161, { box: V3(3, 3, 2), vel: V3(0, 0.08, 0), size: 0.01, color: C('#bff3ff') });
     scene.add(motes.points);
     return (c) => {
@@ -460,7 +467,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
     return (c) => {
       sync(c, L, rain);
       const pp = ptr(c);
-      framePhoto(cam, L.width, L.height, c.aspect, { zoom: lerp(1.2, 1.08, easeOut(c.p)), focusX: 0.32, focusY: 0.55, px: pp.x, py: pp.y });
+      framePhoto(cam, L.width, L.height, c.aspect, { zoom: lerp(1.12, 1.03, easeOut(c.p)), focusX: 0.32, focusY: 0.8, px: pp.x, py: Math.min(0, pp.y) }); // head is at the top edge of k12
       return { ...NIGHT, bloom: 0.8, bloomThreshold: 0.45, vignette: 0.45 };
     };
   });
@@ -478,7 +485,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
       const p = range(tf, 155.1, 162.44);
       framePhoto(cam, L.width, L.height, c.aspect, { zoom: lerp(1.45, 1.62, easeOut(p)), focusX: 0.36, focusY: 0.86 });
       const f = frozen ? smooth(range(c.t, FREEZE, FREEZE + 0.4)) : 0;
-      return { ...NIGHT, saturation: 1 - f * 0.55, ca: 0.0015 + f * 0.0025, bloom: 0.7, bloomThreshold: 0.5, vignette: 0.45 + f * 0.15, white: hit(c.t, FREEZE, 8) * 0.25 };
+      return { ...NIGHT, saturation: 1 - f * 0.55, ca: f * 0.0025, bloom: 0.7, bloomThreshold: 0.5, vignette: 0.45 + f * 0.15, white: hit(c.t, FREEZE, 8) * 0.25 };
     };
   });
   // s20 — 叶わないと知っていても / 君に手を伸ばした. She reaches; the sky cracks.
@@ -521,7 +528,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
       sync(c, L, refl);
       const pp = ptr(c, 0.5);
       framePhoto(cam, L.width, L.height, c.aspect, { zoom: lerp(1.08, 1.18, easeInOut(c.p)), focusX: 0.45, focusY: 0.55, px: pp.x * 0.5, py: pp.y * 0.5 });
-      L.u.uAperture.value = 5; L.u.uFocus.value = 0.8;
+      L.u.uAperture.value = 9; L.u.uFocus.value = 0.8; // palm on the glass stays softly out of focus
       // your light, faintly reflected on the glass where you point
       refl.mesh.position.x = cam.position.x + c.pointer.x * 1.1;
       refl.mesh.position.y = cam.position.y + c.pointer.y * 0.6;
@@ -556,7 +563,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
       cam.rotateZ(Math.sin(c.lt * 0.4) * 0.03 * c.motion);
       cam.aspect = c.aspect; cam.fov = c.aspect < 1 ? 62 : 45; cam.updateProjectionMatrix();
       const quiet = range(c.t, 190.2, 196.8);
-      return { ...NIGHT, glitch: gl * 0.55, ca: 0.0015 + gl * 0.005, bloom: 0.8 - quiet * 0.4, bloomThreshold: 0.45, exposure: 1 - quiet * 0.35, fade: easeIn(range(c.t, 196.3, 197.27)) * 0.92, vignette: 0.5 + quiet * 0.3 };
+      return { ...NIGHT, glitch: gl * 0.55, ca: gl * 0.005, bloom: 0.8 - quiet * 0.4, bloomThreshold: 0.45, exposure: 1 - quiet * 0.35, fade: easeIn(range(c.t, 196.3, 197.27)) * 0.92, vignette: 0.5 + quiet * 0.3 };
     };
   });
 
@@ -597,6 +604,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
   // s26 — 最後まで私を見ていて. Eye to eye.
   shot('s26_look_at_me', 211.98, 219.04, ['dissolve', 1.2], 35, (scene, cam, tex) => {
     const L = photo('ref', tex, 0.14); scene.add(L.mesh);
+    L.u.uExposure.value = 0.93; // the reference's rim-lit hair is already near white
     const bokeh = new Motes(P(50), 261, { box: V3(2.4, 2, 0.6), vel: V3(0.02, 0.05, 0), size: 0.18, color: C('#6fdcff'), center: V3(0, 1.2, 1.0) });
     bokeh.u.uSoft.value = 0; bokeh.u.uOpacity.value = 0.3; bokeh.points.position.set(0, -1.0, 0); scene.add(bokeh.points);
     return (c) => {
@@ -610,7 +618,8 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
   });
   // s27 — 君がくれたこの世界で / 私は確かに生きていた. She reaches out to you. Climax.
   shot('s27_reach', 219.04, 226.0, ['flash', 0.5], 35, (scene, cam, tex) => {
-    const L = photo('k08_reach', tex, 0.3); scene.add(L.mesh);
+    // less parallax: the gaps between her fingers warped
+    const L = photo('k08_reach', tex, 0.15); scene.add(L.mesh);
     const burst = new Motes(P(1200), 271, { box: V3(4.5, 3, 4), vel: V3(0.0, 0.05, 0.6), size: 0.015, color: C('#d2f8ff'), center: V3(0, 0, 0.5) });
     scene.add(burst.points);
     return (c) => {

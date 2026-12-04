@@ -1,29 +1,29 @@
 {
  "c00_ref": {
-  "transparentPct": 33.5,
-  "opaquePct": 64.3,
-  "partialPct": 2.3,
+  "transparentPct": 36.1,
+  "opaquePct": 62.9,
+  "partialPct": 1.0,
   "borderMaxAlpha": 255,
   "ok": true
  },
  "c01_sing": {
-  "transparentPct": 42.2,
-  "opaquePct": 52.6,
-  "partialPct": 5.2,
+  "transparentPct": 44.5,
+  "opaquePct": 54.3,
+  "partialPct": 1.2,
   "borderMaxAlpha": 0,
   "ok": true
  },
  "c02_reachup": {
-  "transparentPct": 55.4,
-  "opaquePct": 38.6,
-  "partialPct": 6.0,
+  "transparentPct": 59.2,
+  "opaquePct": 39.5,
+  "partialPct": 1.3,
   "borderMaxAlpha": 0,
   "ok": true
  },
  "c03_back": {
-  "transparentPct": 42.0,
-  "opaquePct": 54.8,
-  "partialPct": 3.2,
+  "transparentPct": 43.6,
+  "opaquePct": 55.5,
+  "partialPct": 0.9,
   "borderMaxAlpha": 0,
   "ok": true
  }

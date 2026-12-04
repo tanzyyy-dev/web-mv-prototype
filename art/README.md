@@ -7,9 +7,11 @@
 | `art/prompts/_preamble.txt` | 全ショット共通のキャラクター指定 | 管理 |
 | `art/prompts/<id>.txt` | ショットごとの指示 | 管理 |
 | `art/gen/<id>.png` | Codex CLI の生成原本（1672×941 横長 / 1024×1536 縦長） | 管理 |
+| `art/gen/<id>.green.png` | 切り抜き用。背景だけを単色グリーンに塗り替えた版（`scripts/art/edit_bg.sh`） | 管理 |
+| `art/up/` | 2倍超解像の中間ファイル（`scripts/art/upscale.py`、再生成可、約 70 MB） | 無視 |
 | `art/cutout/` | 背景透過の中間ファイル | 無視（再生成可） |
 | `art/logs/` | Codex CLI の実行ログ | 無視 |
-| `public/images/` | 配信用 WebP（`<id>.webp` ≤1920px、`.s.webp` ≤1024px、`.depth.webp` 奥行き、`.edge.webp` 輪郭距離） | 管理 |
+| `public/images/` | 配信用 WebP（`<id>.webp` L ≤3072px、`.m.webp` M ≤2048px、`.s.webp` S ≤1024px、`.depth.webp` 奥行き、`.edge.webp` 輪郭距離） | 管理 |
 
 ## 生成
 ```sh
@@ -20,10 +22,23 @@ scripts/art/gen.sh k10_empty art/gen/k00_title.png    # 追加の参照画像を
 - 設定の既定モデル（gpt-6.2-astra / gpt-6.2-sol）は ChatGPT アカウントでは「not supported」となったため、`gpt-6.1-sol` を使用（`CODEX_MODEL` で変更可）。
 - 生成物はすべて目視確認し、顔・髪・衣装の一致しないもの、文字や枠が入ったものは再生成した。
 
+## 超解像
+```sh
+python scripts/art/upscale.py RealESRGAN_x4plus_anime_6B.pth art/gen/k04_window.png art/up/k04_window.png
+```
+- モデル：Real-ESRGAN `RealESRGAN_x4plus_anime_6B.pth`（BSD-3、GitHub の xinntao/Real-ESRGAN v0.2.2.4 リリース。SHA-256 `f872d837…99da`）。spandrel で読み込み、Apple GPU（MPS）で実行。
+- 4倍に拡大してから Lanczos で2倍に縮小。線は鋭くなり、モデル特有の過剰なシャープさは抑えられる。
+- 対象：決め絵 k00–k12、基準画像（ref）、切り抜き用のグリーン版。モデルは制作時だけに使い、配信しない。
+
 ## 加工（`scripts/art/build_assets.py`）
-1. WebP 変換（2サイズ）。
+1. WebP 変換（3サイズ）。超解像版（`art/up/`）があればそれを使う。
 2. 奥行き：Depth-Anything-V2-Small → ガウスぼかし → `.depth.webp`（2.5D 視差の頂点変位に使用）。
-3. 切り抜き（c00_ref, c01–c03）：rembg `isnet-anime` のソフトマット → アルファのレベル補正（8–235）→ 縁の色にじみ除去 → 距離変換で `.edge.webp`（粒子化の順序と輪郭の揺らぎに使用）。
+3. 切り抜き（c00_ref, c01–c03）：グリーン版（`art/up/<id>.green.png`）をクロマキーで抜く。
+   - アルファ：緑の強さから算出。
+   - 色：半透明の画素は背景色との合成を逆算して戻し、緑のかぶりを除去。
+   - 透明画素：最寄りの不透明画素の色で埋め、テクスチャ補間で緑がにじまないようにする。
+   - 距離変換で `.edge.webp` を作る（粒子化の順序と輪郭の揺らぎに使用）。
+   - 旧方式（rembg `isnet-anime`）はグリーン版がない場合の予備。暗い紺の背景に黒い服だと、袖やブーツが欠けた。
 4. 透過の検証：`analysis/alpha_report.json`。透明・不透明・中間の各画素の割合と、画像外周のアルファの最大値を記録。市松模様の焼き込みがないことを目視でも確認済み。
    - `c00_ref` は外周アルファの最大値が 255。基準画像は人物の下端が画面の外で切れているためで、描画側（`CutoutLayer` の `uBottom`）で下端をフェードさせている。
 
