@@ -4,7 +4,7 @@
 
 「Webサイト自体がMVである」アニメ調のシネマティック作品です。完成済みの動画は使わず、Three.js がブラウザ上でリアルタイムに描画します。基準クロックは楽曲の再生時刻で、映像・歌詞・カメラ・エフェクトのすべてを、どの時刻へシークしても同じ状態で再現できます。
 
-**状態**：全曲（267.84 s）を実装し、ローカルで検証済みです。**未公開**で、素材の公開・再配布条件の確認待ちです。詳細は [docs/production-log.md](docs/production-log.md) を参照してください。
+**状態**：全曲（267.84 s）を実装し、検証済みです。実機確認のため、ユーザーの指示で GitHub Pages に公開しました（https://tanzyyy-dev.github.io/web-mv-prototype/）。素材の公開・再配布条件は**未確認**のままです。詳細は [docs/production-log.md](docs/production-log.md) を参照してください。
 
 ## 動かし方
 ```sh
@@ -70,8 +70,8 @@ python3 scripts/verify/sheet.py verify/sheet.jpg 4 400 verify/pc/*.png   # コ�
 出力先の `verify/` は Git 管理外です。
 
 ## 公開について
-`.github/workflows/pages.yml` は GitHub Pages 用のワークフローで、**手動実行（workflow_dispatch）のみ**にしてあり、まだ実行していません。`vite.config.ts` が `base: './'` なので、プロジェクトサイトのサブパスでもそのまま動きます（ローカルのサブパス配信で確認済み）。
-**楽曲・歌詞・画像の公開・再配布条件を確認するまで、公開しないでください。**
+`main` への push で `.github/workflows/pages.yml` が GitHub Pages にデプロイします（Actions タブから手動実行も可能）。公開 URL は https://tanzyyy-dev.github.io/web-mv-prototype/ です。`vite.config.ts` が `base: './'` なので、サブパスでもそのまま動きます。
+2026-12-04、実機確認のためユーザーの指示で公開しました。楽曲・歌詞・画像の公開・再配布条件は**未確認**です。権利の確認結果によっては非公開に戻す必要があります。
 
 ## クレジットと権利
 - 楽曲『君が消えるまで、あと三分。』：AI 生成楽曲です。制作サービス名と公開・再配布条件は確認中です（保留）。
