@@ -46,7 +46,7 @@ void main(){
   }
   else if (uType == 2) {
     float w = pow(1.0 - abs(m * 2.0 - 1.0), 1.6);
-    c = mix(a.rgb, b.rgb, smoothstep(0.42, 0.58, m)) + vec3(1.0, 1.0, 1.0) * w * 2.2;
+    c = mix(a.rgb, b.rgb, smoothstep(0.42, 0.58, m)) + vec3(1.0, 1.0, 1.0) * w * 1.5;
   }
   else if (uType == 3) {
     float k = m < 0.5 ? 1.0 - smoothstep(0.0, 0.5, m) : smoothstep(0.5, 1.0, m);

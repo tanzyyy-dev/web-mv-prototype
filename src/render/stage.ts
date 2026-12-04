@@ -21,6 +21,7 @@ export class Stage {
   private resident = new Map<THREE.Texture, number>(); // texture -> last needed time
   private w = 1; private h = 1;
   lastGrade: Grade = defaultGrade();
+  whiteness = 0;
   activeIds: string[] = [];
 
   constructor(readonly canvas: HTMLCanvasElement, readonly q: Quality) {
@@ -122,7 +123,9 @@ export class Stage {
     this.activeIds = [cur.id];
     if (mixing && prev) {
       const gp = run(prev, this.rtA);
-      grade = mixGrade(gp, grade, Math.min(1, Math.max(0, m)));
+      // flash: switch the grade before the white peak, so a fade-to-black never greys the flash
+      const mg = cur.trans.type === 'flash' ? Math.min(1, Math.max(0, (m - 0.2) / 0.28)) : Math.min(1, Math.max(0, m));
+      grade = mixGrade(gp, grade, mg);
       this.activeIds.unshift(prev.id);
     }
     const mu = this.mix.mat.uniforms;
@@ -150,5 +153,8 @@ export class Stage {
     f.uLift.value.set(...grade.lift); f.uGain.value.set(...grade.gain);
     this.fin.render(this.renderer, null);
     this.lastGrade = grade;
+    // how much white is on screen (flash transitions + grade) — UI uses it to hide dark lyric bands
+    const fw = cur.trans.type === 'flash' && mixing ? Math.pow(1 - Math.abs(m * 2 - 1), 1.6) : 0;
+    this.whiteness = Math.min(1, Math.max(fw * 2.6, grade.white * 1.8));
   }
 }

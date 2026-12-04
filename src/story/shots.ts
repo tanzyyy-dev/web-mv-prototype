@@ -156,7 +156,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
 
   // s03 — 色のないこの世界に / 君が光をくれたから. Grey world; your light arrives; colour blooms.
   const LIGHT_AT = 29.26;
-  shot('s03_color', 25.86, 32.78, ['fade', 1.2], 32, (scene, cam, tex) => {
+  shot('s03_color', 25.86, 32.78, ['black', 1.0], 32, (scene, cam, tex) => {
     const bg = new Backdrop(); scene.add(bg.mesh);
     bg.u.uHorizon.value = 0.36; bg.u.uMirror.value = 0.6; bg.u.uStars.value = 0.5; bg.u.uNebula.value = 0.3;
     const g = cutout('c01_sing', tex, 2.0); g.mesh.position.set(0, -1.15, 0); scene.add(g.mesh);
@@ -416,7 +416,7 @@ export function buildShots(A: Assets, q: { particleScale: number }): Shot[] {
     };
   });
   // s16 — それでもまだこの胸に / 消せない光がある. The light you gave her is still there.
-  shot('s16_chest_light', 131.49, 141.2, ['fade', 1.2], 34, (scene, cam, tex) => {
+  shot('s16_chest_light', 131.49, 141.2, ['black', 0.9], 34, (scene, cam, tex) => {
     const bg = new Backdrop(); scene.add(bg.mesh);
     bg.u.uHorizon.value = 0.3; bg.u.uMirror.value = 0.6; bg.u.uStars.value = 1.0; bg.u.uStarLoss.value = 0.93; bg.u.uGlow.value = 0.1;
     const g = cutout('c01_sing', tex, 2.0); g.mesh.position.set(0, -1.45, 0); scene.add(g.mesh);

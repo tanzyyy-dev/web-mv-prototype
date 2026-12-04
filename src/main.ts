@@ -249,6 +249,7 @@ window.addEventListener('resize', () => { cancelAnimationFrame(resizeRaf); resiz
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let lastFrame = performance.now();
 let lastUiT = -1;
+let lastBand = '';
 function frame(now: number) {
   requestAnimationFrame(frame);
   const dt = now - lastFrame; lastFrame = now;
@@ -267,6 +268,8 @@ function frame(now: number) {
     wave: audio.waveform(), motion, pointer: { x: pointer.x, y: pointer.y }, q, pixelRatio: q.dpr, viewH: canvas.clientHeight || innerHeight,
   }, now / 1000);
   if (state === 'playing') adaptive.sample(dt);
+  const band = (1 - stage.whiteness).toFixed(2);
+  if (band !== lastBand) { document.documentElement.style.setProperty('--band', band); lastBand = band; }
   lyrics?.seek(Math.min(t, MUSIC.duration + 30), MUSIC.duration);
   if (Math.abs(t - lastUiT) > 0.2 || forcedTime !== null) {
     lastUiT = t;
