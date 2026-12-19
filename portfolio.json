@@ -1,0 +1,67 @@
+{
+  "$schema": "https://raw.githubusercontent.com/tanzyyy-dev/tanzyyy-dev.github.io/main/schemas/portfolio.schema.json",
+  "schemaVersion": 1,
+  "published": true,
+  "slug": "web-mv-prototype",
+  "title": "君が消えるまで、あと三分。",
+  "category": "contents",
+  "categoryLabel": {
+    "ja": "インタラクティブMV",
+    "en": "Interactive music video"
+  },
+  "genre": {
+    "ja": "Webアート・音楽映像",
+    "en": "Web art / Music video"
+  },
+  "devices": [
+    "pc",
+    "tablet",
+    "smartphone"
+  ],
+  "summary": {
+    "ja": "ブラウザを閉じると、彼女はいなくなる。\n\n電子世界に残された一人の少女と、画面越しに出会うあなたの物語。生成AIによる楽曲・イラストとThree.jsによるリアルタイム映像演出を組み合わせた、約4分28秒のインタラクティブWeb MV。完成済みの動画を使わず、ブラウザそのものを一つの映像作品にしています。",
+    "en": "Close the browser, and she disappears.\n\nThe story of a girl left alone in a digital world, and you, the person she meets through the screen. A four-minute interactive web music video combining AI-generated music and illustrations with real-time cinematic rendering powered by Three.js. No prerecorded video — the browser itself becomes the artwork."
+  },
+  "media": [
+    {
+      "type": "image",
+      "src": "/images/contents/web-mv-prototype-demo.gif",
+      "alt": {
+        "ja": "銀白色の髪の少女と電子世界の光や記憶の断片を描くWeb MVのデモ映像",
+        "en": "Web music video demo featuring a silver-haired girl, glowing particles and fragments of memory in a digital world"
+      }
+    }
+  ],
+  "url": "https://tanzyyy-dev.github.io/web-mv-prototype/",
+  "releasedAt": "2026-12-04",
+  "notes": [
+    {
+      "ja": "ChatGPTによる企画・作詞・要件定義、Claude Opus 5.5による映像演出・実装、Codex CLIによる画像生成。",
+      "en": "Concept, lyrics and requirements by ChatGPT, cinematic direction and implementation by Claude Opus 5.5, and image generation via Codex CLI."
+    },
+    {
+      "ja": "Draw Things / WAI-illustrious-SDXL v17.0によるキャラクター原案。",
+      "en": "Original character design created using Draw Things / WAI-illustrious-SDXL v17.0."
+    },
+    {
+      "ja": "Three.js、GSAPを用いたリアルタイムレンダリング。",
+      "en": "Real-time rendering using Three.js and GSAP."
+    },
+    {
+      "ja": "バックエンドを持たない静的Webアート作品。",
+      "en": "A static web artwork with no backend."
+    }
+  ],
+  "status": "active",
+  "release": {
+    "source": "manual",
+    "version": "1.0.0",
+    "updatedAt": "2026-12-04",
+    "notes": [
+      {
+        "ja": "Ver 1.0.0リリース",
+        "en": "Ver 1.0.0 released"
+      }
+    ]
+  }
+}
